@@ -1,0 +1,48 @@
+/*
+ * SPDX-FileCopyrightText: 2026 V2Archive contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+:root {
+  color-scheme: light;
+  --node-tile: url("flamewar-light.png");
+  --box-bottom: 1px solid var(--rule);
+}
+
+.button {
+  --shade: linear-gradient(transparent 4px, #00000010 15px, #0000002c 29px);
+  padding-bottom: 3px;
+  background: var(--shade) #fff;
+  border: 1px solid rgb(80 80 90 / 20%);
+  border-bottom-color: rgb(80 80 90 / 35%);
+  color: #333;
+  font-weight: 700;
+  line-height: 1.4;
+  text-shadow: 0 1px 0 #fff;
+  box-shadow: 0 1px 0 rgb(66 66 77 / 10%);
+
+  &:not(:disabled):hover {
+    background: var(--shade) #f9f9f9;
+    border-color: rgb(60 60 70 / 30%);
+    box-shadow: 0 1px 0 rgb(66 66 77 / 10%);
+  }
+  &:not(:disabled):active { background: var(--shade) #e2e2e2; border-top-color: rgb(60 60 70 / 30%); }
+  &:disabled { background: var(--shade) #fff; color: var(--fade); border-top-color: rgb(80 80 90 / 20%); }
+}
+
+.arrows > * {
+  --arrow-shade: url("button-light.png");
+  background: var(--arrow-shade) 0 0 / 20px 30px #fff;
+  border: 1px solid rgb(80 80 90 / 20%);
+  border-bottom-color: rgb(80 80 90 / 35%);
+  padding-bottom: 3px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #333;
+  text-shadow: 0 1px 0 #fff;
+  box-shadow: 0 1px 0 rgb(66 66 77 / 10%);
+}
+.arrows > :last-child { border-left-color: rgb(80 80 90 / 20%); }
+.arrows [aria-disabled] { color: var(--fade); }
+.arrows a:hover { background: var(--arrow-shade) 0 0 / 20px 30px #f9f9f9; border-top-color: rgb(80 80 90 / 20%); }
+.arrows a:active { background-color: #e2e2e2; border-top-color: rgb(80 80 90 / 20%); }

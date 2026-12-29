@@ -1,0 +1,2 @@
+- Comments and commits must be in English
+- Keep commit messages as concise as possible

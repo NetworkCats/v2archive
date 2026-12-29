@@ -1,0 +1,14 @@
+name: v2archive-dev
+services:
+  v2archive:
+    extends:
+      file: deploy/container.yaml
+      service: v2archive
+    build: .
+    restart: "no"
+    ports:
+      - "127.0.0.1:${DEV_PORT:-8081}:8080"
+    environment:
+      DEV_MODE: "true"
+volumes:
+  cache:

@@ -1,0 +1,50 @@
+{{/*
+SPDX-FileCopyrightText: 2026 V2Archive contributors
+SPDX-License-Identifier: AGPL-3.0-only
+*/}}
+
+{{define "head"}}<!doctype html>
+<html lang="zh-CN" data-theme="{{.Theme}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{with .Robots}}<meta name="robots" content="{{.}}">{{end}}
+  <title>{{if .Title}}{{.Title}} - {{end}}V2Archive{{if not .Title}} · V2EX 水深火热{{end}}</title>
+  {{if .Key}}
+  <link rel="preconnect" href="https://challenges.cloudflare.com">
+  <script id="turnstile-api" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async></script>
+  {{end}}
+  <link rel="icon" type="image/svg+xml" sizes="any" href="{{asset "harpdarp.svg"}}?icon#{{.Theme}}">
+  <link rel="stylesheet" href="{{asset "style.css"}}">
+  {{if ne .Theme "dark"}}<link rel="stylesheet" href="{{asset "light.css"}}"{{if eq .Theme "auto"}} media="(prefers-color-scheme: light)"{{end}}>{{end}}
+  {{if or .Thread.Page .List.Page}}<link rel="stylesheet" href="{{asset "topic.css"}}">{{end}}
+  {{if .List.Page}}<link rel="stylesheet" href="{{asset "list.css"}}">{{end}}
+  {{if .Search.Query}}<link rel="stylesheet" href="{{asset "search.css"}}">{{end}}
+  {{if or .Home .Action .List.Page .Search.Query}}
+  <script type="module" src="{{asset "forms.js"}}"></script>
+  {{end}}
+  {{if .CanAppend}}
+  <link rel="modulepreload" href="{{asset "replies.js"}}">
+  <link rel="modulepreload" href="{{asset "time.js"}}">
+  <script type="module" src="{{asset "topic.js"}}"></script>
+  {{else if or .Thread.Page .Search.Query .List.Page}}
+  {{if and .Thread.Page .Prefs.Threaded}}<script type="module" src="{{asset "replies.js"}}"></script>{{end}}
+  <script type="module" src="{{asset "time.js"}}"></script>
+  {{end}}
+</head>
+<body>
+<nav aria-label="主导航">
+  <div class="inner-nav">
+    <div class="nav-item"><a href="/" class="site-name">V2Archive</a></div>
+    {{if not (or .Home (and .Key .Action))}}<a href="/" class="site-logo" aria-label="首页"></a>{{end}}
+    <div class="nav-item right">
+      <a class="icon" href="/go/flamewar" title="帖子列表" aria-label="帖子列表">{{template "icon" "list"}}</a>
+      {{if not .Home}}<a class="icon" href="/" title="搜索" aria-label="搜索">{{template "icon" "search"}}</a>{{end}}
+      <a class="icon" href="/about" title="关于 V2Archive" aria-label="关于 V2Archive">{{template "icon" "info"}}</a>
+      <a class="icon" href="{{.SettingsURL}}" title="设置" aria-label="设置">{{template "icon" "gear"}}</a>
+    </div>
+  </div>
+</nav>
+{{end}}
+{{define "end"}}</body></html>{{end}}
+{{define "icon"}}<svg class="octicon octicon-{{.}}" width="16" height="16" aria-hidden="true"><use href="{{asset "octicons.svg"}}#{{.}}"></use></svg>{{end}}

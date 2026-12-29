@@ -1,0 +1,45 @@
+{{/*
+SPDX-FileCopyrightText: 2026 V2Archive contributors
+SPDX-License-Identifier: AGPL-3.0-only
+*/}}
+
+{{define "list"}}{{template "head" .}}
+<main class="thread topic-list" data-relative="{{.Prefs.Relative}}">
+  <header class="box cell node-header">
+    <img src="{{asset "flamewar.png"}}" width="64" height="64" alt="">
+    <div>
+      <div class="node-title">
+        <h1><a href="/">V2EX</a> <span class="chevron">&nbsp;›&nbsp;</span> 水深火热</h1>
+        <span>主题总数 <strong>{{totalCount .List.Total}}</strong></span>
+      </div>
+      <div class="intro">{{range .List.Intro}}{{if .Bold}}<strong>{{.Text}}</strong>{{else}}{{.Text}}{{end}}{{end}}</div>
+    </div>
+  </header>
+  <section class="box" aria-label="帖子列表">
+    <div class="cell">
+      <form method="post" action="/search" role="search" class="node-search" autocomplete="off">
+        <input type="search" name="q" placeholder="搜索水深火热" aria-label="搜索水深火热" required maxlength="100">
+        <input type="hidden" name="return" value="{{.Path}}">
+        <button class="button">搜索</button>
+      </form>
+      {{template "search-progress"}}
+    </div>
+    {{$pager := pagination .List.Page .List.Pages false}}
+    {{template "pager" $pager}}
+    {{range .List.Topics}}
+    <article class="cell list-row">
+      <img class="avatar" width="48" height="48" loading="lazy" src="{{avatar .Member.Avatar}}" alt="" referrerpolicy="no-referrer">
+      <div>
+        <h2><a href="/t/{{.ID}}">{{.Title}}</a></h2>
+        <div class="topic-info"><strong>{{.Member.Username}}</strong> &nbsp;•&nbsp; {{template "timestamp" ($.Timestamp .Active)}}{{with .LastReply}} &nbsp;•&nbsp; 最后回复来自 <strong>{{.}}</strong>{{end}}</div>
+      </div>
+      {{if .Replies}}
+        <a href="/t/{{.ID}}#replies" class="count" aria-label="{{.Replies}} 条回复">{{.Replies}}</a>
+      {{end}}
+    </article>
+    {{end}}
+    {{template "pager" $pager}}
+    <footer class="cell gray">第 {{.List.First}} 到 {{.List.Last}} / 共 {{.List.Total}} 个主题</footer>
+  </section>
+</main>
+{{template "end"}}{{end}}

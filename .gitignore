@@ -1,0 +1,17 @@
+.env
+*.db
+*.db-*
+/data/
+/v2archive
+/bin/
+.DS_Store
+
+.env.prod
+.env.dev
+/deploy/production/*.key
+/deploy/production/*.pem
+/deploy/production/ansible/inventory.yml
+/deploy/production/ssl/
+
+*.cookies
+.v2archive-session-*

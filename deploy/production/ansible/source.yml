@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 V2Archive contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+---
+- name: Allocate a private build archive on the controller
+  ansible.builtin.tempfile:
+    state: file
+    suffix: .tar
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  register: source_archive
+
+- name: Stage only Docker build inputs
+  block:
+    - name: Pack the local working tree without deployment secrets
+      ansible.builtin.command:
+        cmd: "tar -cf {{ source_archive.path | quote }} Dockerfile .dockerignore go.mod go.sum cmd internal"
+        chdir: "{{ local_origin }}/../.."
+      environment:
+        COPYFILE_DISABLE: "1"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: Identify the build inputs
+      ansible.builtin.stat:
+        path: "{{ source_archive.path }}"
+        checksum_algorithm: sha256
+      register: archive_info
+      delegate_to: localhost
+      become: false
+
+    - name: Check the last successful extraction
+      ansible.builtin.command: cat .source-revision
+      args:
+        chdir: "{{ remote_root }}"
+      register: installed
+      failed_when: installed.rc not in [0, 1]
+      changed_when: false
+
+    - name: Replace changed sources including deleted files
+      when: installed.stdout != archive_info.stat.checksum
+      block:
+        - name: Clear the source revision and stale build inputs
+          ansible.builtin.file:
+            path: "{{ remote_root }}/{{ item }}"
+            state: absent
+          loop: [.source-revision, cmd, internal]
+
+        - name: Upload and extract build inputs
+          ansible.builtin.unarchive:
+            src: "{{ source_archive.path }}"
+            dest: "{{ remote_root }}"
+            owner: root
+            group: root
+
+        - name: Record the completed extraction
+          ansible.builtin.copy:
+            content: "{{ archive_info.stat.checksum }}"
+            dest: "{{ remote_root }}/.source-revision"
+            mode: "0600"
+  always:
+    - name: Remove the temporary archive
+      ansible.builtin.file:
+        path: "{{ source_archive.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+- name: Build the local application image
+  ansible.builtin.command:
+    argv: [docker, build, --tag, "{{ app_image.stdout }}", .]
+    chdir: "{{ remote_root }}"
+  changed_when: false

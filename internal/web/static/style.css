@@ -1,0 +1,303 @@
+/*
+ * SPDX-FileCopyrightText: 2026 V2Archive contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* light.css selects the light scheme and its button treatments. */
+:root {
+  color-scheme: dark;
+  --nav-height: 50px;
+  --scroll-offset: calc(var(--nav-height) + 5px);
+  scroll-padding-block-start: var(--scroll-offset);
+
+  --wrapper: light-dark(#e2e2e2, #22303f);
+  --nav-border: light-dark(rgb(0 0 0 / 22%), var(--rule));
+  --nav-link: light-dark(#556, var(--link));
+  --nav-hover: light-dark(#99a, #a9bcd6);
+  --box-shadow: 0 2px 3px rgb(0 0 0 / 10%);
+  --box: light-dark(#fff, #18222d);
+  --alt: light-dark(#f9f9f9, #001d25);
+  --text: light-dark(#000, #d1d5d9);
+  --rule: light-dark(rgb(128 128 128 / 22.8%), #22303f);
+  --link: light-dark(#778087, #9caec7);
+  --input-focus: light-dark(#a6a6b0, #3e5874);
+  --hint: light-dark(#70777d, #9caec7);
+  --error: light-dark(#ffe4e1, #572e31);
+  --username: light-dark(gray, #6b7788);
+  --gray: light-dark(#999, #b2c3d4);
+  --fade: light-dark(#ccc, #738292);
+}
+
+body {
+  background: var(--wrapper);
+  color: var(--text);
+  font: 15px/1.3 "Helvetica Neue", "Luxi Sans", "Segoe UI", "Hiragino Sans GB", "Microsoft Yahei", sans-serif, "Apple Logo";
+  margin: 0;
+}
+button:not(:disabled), summary { cursor: pointer; }
+button { color: inherit; background: none; border: 0; padding: 0; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.octicon { display: block; flex: none; fill: currentColor; }
+:focus-visible { outline: 1px solid var(--link); outline-offset: 2px; }
+
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  height: var(--nav-height);
+  padding: 0 20px;
+  background: var(--box);
+  border-bottom: 1px solid var(--nav-border);
+  font-weight: 500;
+}
+nav::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(100% + 1px) 0 auto;
+  height: 30px;
+  pointer-events: none;
+  background: linear-gradient(#00000017, #0000000c 4.5px, #00000004 10px, #00000002 20px, transparent);
+}
+.inner-nav, .nav-item {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+.inner-nav { max-width: 1060px; margin: auto; }
+.nav-item { flex: 1; min-width: 0; }
+.site-name { font-weight: 600; line-height: 1; }
+.site-logo {
+  width: 40px;
+  height: 40px;
+  color: var(--link);
+  background: currentColor;
+  mask: url("harpdarp.svg") center / contain no-repeat;
+}
+.right { justify-content: flex-end; }
+.icon, .search-bar button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: none;
+}
+.icon { width: 32px; height: 32px; line-height: 0; }
+.icon .octicon-search { width: 18px; height: 18px; }
+.site-name, .icon { color: var(--nav-link); }
+nav a:hover, .icon:hover { color: var(--nav-hover); text-decoration: none; }
+.right .icon:last-child { margin-inline-end: -8px; }
+
+.about { max-width: 640px; margin: auto; padding: 20px 16px 24px; }
+.about .box { padding: 20px; line-height: 1.7; overflow-wrap: anywhere; }
+.about .box > :first-child { margin-top: 0; }
+.about .box > :last-child { margin-bottom: 0; }
+.about h1 { font-size: 1.4em; line-height: 1.4; }
+
+.box, .search-bar, .settings form {
+  background: var(--box);
+  border-radius: 3px;
+  border-bottom: var(--box-bottom, none);
+  box-shadow: var(--box-shadow);
+}
+
+.container {
+  min-height: calc(100dvh - var(--nav-height));
+  box-sizing: border-box;
+  display: flex;
+}
+.home {
+  --logo-size: clamp(64px, 16svh, 136px);
+  /* Center the search bar at 40% of the viewport, keeping the logo below the nav. */
+  padding-top: max(20px, calc(40svh - var(--nav-height) - 27px - var(--logo-size) - 22px));
+}
+.panel-container { width: min(236px, 95vw); margin: 0 auto 24px; font-size: 130%; }
+.panel-container noscript { display: block; margin-top: 10px; font-size: 14px; color: var(--hint); }
+.home-logo {
+  display: block;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  margin: 0 auto 22px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.home-logo .site-logo { display: block; width: 100%; height: 100%; }
+.home-logo + svg { position: absolute; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-logo:is(:hover, :focus-visible):not(:active) { animation: line-boil .6s step-end; }
+}
+@keyframes line-boil {
+  0%, 60% { filter: url(#line-0); }
+  20% { filter: url(#line-1); }
+  40% { filter: url(#line-2); }
+  80% { filter: url(#line-3); }
+}
+.search-bar {
+  display: flex;
+  padding: 12px;
+}
+.search-bar input, .search-bar button {
+  box-sizing: border-box;
+  border: 1px solid var(--rule);
+  background: var(--alt);
+  color: var(--text);
+}
+.search-bar input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 3px;
+  font-size: 16px;
+  padding: 3px;
+  margin-inline-end: 8px;
+}
+.search-bar input::placeholder { color: var(--hint); opacity: 1; }
+.search-bar input:focus { border-color: var(--input-focus); box-shadow: 0 0 0 3px rgb(135 206 250 / 25%); outline: none; }
+.search-bar button { width: 30px; height: 30px; border-radius: 3px; }
+form[aria-busy="true"] button { cursor: progress; opacity: .55; }
+.search-bar button:hover { color: var(--link); }
+[role="alert"] { font-size: 14px; padding: 12px; background: var(--error); border-radius: 4px; margin: 10px 0; }
+.notice { margin: auto; transform: translateY(calc(var(--nav-height) / -2)); max-width: 95vw; text-align: center; }
+.notice h1 { font-size: 19.5px; }
+.progress { transform: translateY(-8svh); padding: 30px 0 10px; }
+.progress h1 { display: flex; align-items: baseline; justify-content: center; gap: 4px; margin: 22px auto 8px; font-size: 18px; font-weight: 500; }
+.sketch { width: 112px; height: 112px; margin: auto; }
+.sketch svg { display: none; }
+.dots { display: flex; gap: 3px; }
+.dots i { background: currentColor; width: 3px; height: 3px; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .sketch { --cycle: 3.1s; background: none; transform: rotate(-12deg); }
+  .sketch svg { display: block; width: 100%; height: 100%; }
+  .ink { animation: draw var(--cycle) linear infinite; }
+  #erase path { animation: erase var(--cycle) ease-in-out infinite; }
+  .dots i { animation: pulse 1.2s ease-in-out infinite; }
+  .dots i:nth-child(2) { animation-delay: .15s; }
+  .dots i:nth-child(3) { animation-delay: .3s; }
+}
+@keyframes draw {
+  0% { stroke-dashoffset: 100; }
+  62%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes erase {
+  0%, 77% { stroke-dashoffset: 1; }
+  98%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes pulse {
+  0%, 65%, 100% { opacity: .35; }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+.verification {
+  padding: 24px;
+  max-width: calc(100vw - 64px);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow: var(--box-shadow);
+  color: var(--text);
+  background: var(--box);
+}
+.verification::backdrop { background: #0006; }
+@media (width <= 380px) {
+  .verification { padding: 16px 8px; max-width: calc(100vw - 20px); }
+}
+.verification .notice { max-width: 100%; transform: none; }
+.verification .progress { width: 330px; padding: 0; }
+.verification .progress h1 { margin-bottom: 16px; }
+.challenge { width: 330px; font-size: 14px; }
+.challenge .sketch { margin-bottom: 22px; }
+.challenge h1 { font-size: 16px; font-weight: 600; }
+.challenge p { line-height: 1.5; overflow-wrap: anywhere; margin: 10px 0; }
+@media (height <= 520px) {
+  .challenge { transform: none; padding: 16px 0; }
+  .challenge .sketch { width: 72px; height: 72px; margin-bottom: 12px; }
+}
+.cf-turnstile { min-height: 65px; }
+.cf-turnstile:empty::before { content: "正在加载验证…"; line-height: 65px; color: var(--hint); font-size: 13px; }
+.controls { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+
+/* V2EX normal buttons. The homepage search controls keep their own styling. */
+.button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  padding: 4px 15px;
+  border: 0;
+  border-top: 1px solid var(--gray);
+  border-radius: 3px;
+  font: 500 14px/22px Arial, sans-serif;
+  color: var(--box);
+  background: linear-gradient(var(--link), var(--username));
+  white-space: nowrap;
+
+  &.small { padding: 2px 8px; font-size: 12px; }
+  &:hover { text-decoration: none; }
+  &:not(:disabled):hover {
+    background: linear-gradient(#99abc4, #697485);
+    box-shadow: 0 0 0 2px #b2c3d41a;
+  }
+  &:not(:disabled):active {
+    background: linear-gradient(#7b90af, #555e6b);
+    border-top-color: #91a5bb;
+  }
+  &:disabled { background: transparent; color: var(--username); border-top-color: transparent; }
+}
+
+/* V2EX topic pagination uses adjoining text arrows, including disabled ends. */
+.arrows > * {
+  padding: 4px 15px;
+  font: 500 14px/22px Arial, sans-serif;
+  color: var(--box);
+  border-top: 1px solid var(--gray);
+  background: linear-gradient(var(--link), var(--username));
+}
+.arrows > :last-child { border-left: 1px solid rgb(36 48 64 / 60%); }
+.arrows [aria-disabled] { color: var(--text); }
+.arrows a:hover {
+  text-decoration: none;
+  color: #333;
+  background: linear-gradient(#8fa3c0, #626d7d);
+  border-top-color: #a5b9cd;
+}
+.arrows a:active {
+  background: linear-gradient(#758eb1, #505966);
+  border-top-color: #98afc5;
+}
+
+.settings {
+  max-width: 600px;
+  padding: 20px 10px;
+  margin: auto;
+
+  form { padding: 12px 16px; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend {
+    width: 100%;
+    padding: 0 0 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  label, form > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  label { min-height: 30px; cursor: pointer; }
+  select { font: inherit; color: inherit; background: var(--alt); border: 1px solid var(--rule); border-radius: 3px; padding: 3px 6px; }
+  input { width: 17px; height: 17px; margin: 0; accent-color: var(--link); cursor: pointer; }
+  p { color: var(--hint); margin: 5px 0; line-height: 1.5; font-size: 13px; }
+  fieldset + p { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 10px; }
+  .button { margin: 10px 0 2px; }
+}
+
+@media (width <= 600px) {
+  nav { padding: 0 10px; }
+  nav .site-logo { width: 36px; height: 36px; }
+  .settings { padding: 5px; }
+}
+@media (width <= 360px) {
+  .icon { width: 26px; }
+  .right .icon:last-child { margin-inline-end: -5px; }
+}

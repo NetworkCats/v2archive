@@ -1,0 +1,47 @@
+{{/*
+SPDX-FileCopyrightText: 2026 V2Archive contributors
+SPDX-License-Identifier: AGPL-3.0-only
+*/}}
+
+{{define "sketch"}}
+<div class="site-logo sketch" aria-hidden="true">
+  <svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <mask id="erase" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="white"/>
+      <path stroke="black" stroke-width="25" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"
+            d="M118 80 L9 110 Q-6 112 4 101 L99 65 Q112 56 99 55 L1 83 Q-9 81 1 73 L100 44
+               Q111 34 98 33 L3 61 Q-8 61 0 51 L95 19 Q108 11 91 11 L5 39 Q-4 35 12 28 L88 -6 L-15 13"/>
+    </mask>
+    {{/* The original logo masks these pen strokes. On a 100-unit countdown,
+         the first dash value marks pen-down and pathLength sets the duration. */}}
+    <g class="ink" mask="url(#erase)" stroke="currentColor" stroke-width="5">
+      <path pathLength="5.5" stroke-dasharray="100 100" d="M32 5 Q42 2 54 5 L66 8.5 Q71 9 74 13"/>
+      <path pathLength="4" stroke-dasharray="94 100" d="M32 4 L40 10 36 5 43 10 43.5 3.5 45 9"/>
+      <path pathLength="4" stroke-dasharray="90 100" d="M35 10.5 Q54 8.5 68 8.5"/>
+      <path pathLength="4.5" stroke-dasharray="86 100" d="M35 5 L27 11 22 18 19 21 16.5 29"/>
+      <path pathLength="5.5" stroke-dasharray="81 100" d="M70 10 L79 20 87 21 79 21 89 32 88 26"/>
+      <path pathLength="5" stroke-dasharray="75 100" d="M22 21 L14 33 Q11 40 9 49 L8.5 58"/>
+      <path pathLength="5" stroke-dasharray="70 100" d="M87 29 Q91 35 91 42 L92 58 94 36 93.5 60"/>
+      <g stroke-width="3.8">
+        <path pathLength="7.5" stroke-dasharray="65 100" d="M23 42 Q23 34 27 33 L38 30 Q44 29 41 39 Q40 43 36 43 L23 43 Z"/>
+        <path pathLength="3" stroke-dasharray="57 100" d="M30 38 Q30 35 35 37 Q39 40 34 41 Q29 41 30 38"/>
+        <path pathLength="7.5" stroke-dasharray="54 100" d="M52 39 Q52 31 62 31 L66 30 Q72 33 71 40 Q71 45 65 44 L57 43 Q51 41 52 39"/>
+        <path pathLength="3" stroke-dasharray="46 100" d="M59 37 Q59 34 64 36 Q67 39 62 40 Q58 41 59 37"/>
+        <path pathLength="2.5" stroke-dasharray="43 100" d="M43 51 L37 61"/>
+        <path pathLength="1.6" stroke-dasharray="40 100" d="M52 53 Q55 57 54 60"/>
+        <path pathLength="1.7" stroke-dasharray="38 100" d="M43 60 Q47 62 51 60"/>
+      </g>
+      <path pathLength="4.5" stroke-dasharray="36 100" d="M8.5 55 L7 72 15 92"/>
+      <path pathLength="5.8" stroke-dasharray="31 100" stroke-width="6.4" d="M93 57 L89 71 83 91 87 79 81 85 71 91"/>
+      <path pathLength="2" stroke-dasharray="25 100" d="M30 64 Q24 71 22 78"/>
+      <path pathLength="7.5" stroke-dasharray="23 100" stroke-width="3"
+            d="M23 82 Q23 78 28 76 L36 71 48 73 55 79 Q51 86 45 88 L32 89 Q24 89 23 82"/>
+      <path pathLength="6.8" stroke-dasharray="15 100" stroke-width="3.4"
+            d="M27 82 L34 76 48 76 52 79 Q45 87 36 85 Q26 84 28 81 L40 84 51 78 45 80 44 76 40 80 39 76 35 80 34 76 31 79 44 80"/>
+      <path pathLength="1.3" stroke-dasharray="8 100" d="M59 76 Q61 80 60 84"/>
+      <path pathLength="1.9" stroke-dasharray="6.5 100" d="M20 86 Q25 93 29 94"/>
+      <path pathLength="4.3" stroke-dasharray="4.5 100" d="M20 92 Q24 97 28 96.5 L49 96.5 61 92"/>
+    </g>
+  </svg>
+</div>
+{{end}}

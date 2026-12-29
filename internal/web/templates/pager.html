@@ -1,0 +1,23 @@
+{{/*
+SPDX-FileCopyrightText: 2026 V2Archive contributors
+SPDX-License-Identifier: AGPL-3.0-only
+*/}}
+
+{{define "pager"}}{{if gt .Pages 1}}
+  <div class="cell pager" role="navigation" aria-label="{{.Label}}" data-page="{{.Page}}">
+    <form method="get" action="{{.Action}}">
+      <div class="numbers">
+        {{range $n := .Numbers -}}
+          {{if $n}}<a href="?p={{$n}}{{if $.Replies}}#replies{{end}}" {{if eq $n $.Page}}aria-current="page"{{end}}>{{$n}}</a> &nbsp;{{else}}<span class="fade"> ... </span>{{end}}{{end}}
+      </div>
+      <label class="jump"><span>第 </span><input type="number" name="p" aria-label="跳至页码" min="1" max="{{.Pages}}" value="{{.Page}}" required><span> 页</span></label>
+      <span class="pages">共 {{.Pages}} 页</span>
+    </form>
+    <div class="arrows">
+      {{if gt .Page 1}}<a href="?p={{prev .Page}}{{if $.Replies}}#replies{{end}}" rel="prev" aria-label="上一页">❮</a>
+      {{else}}<span aria-disabled="true">❮</span>{{end}}
+      {{if lt .Page .Pages}}<a href="?p={{next .Page}}{{if $.Replies}}#replies{{end}}" rel="next" aria-label="下一页">❯</a>
+      {{else}}<span aria-disabled="true">❯</span>{{end}}
+    </div>
+  </div>
+{{end}}{{end}}

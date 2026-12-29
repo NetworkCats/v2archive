@@ -1,0 +1,97 @@
+{{/*
+SPDX-FileCopyrightText: 2026 V2Archive contributors
+SPDX-License-Identifier: AGPL-3.0-only
+*/}}
+
+{{define "timestamp"}}<time datetime="{{.ISO}}" title="{{.Full}}">{{.Label}}</time>{{end}}
+
+{{define "topic"}}{{template "head" .}}
+<main class="thread" data-relative="{{.Prefs.Relative}}">
+  {{with .Thread}}
+  <article class="box">
+    {{with .Topic}}
+    <header class="header">
+      {{$avatar := avatar .Member.Avatar}}
+      <picture class="op">
+        {{with mobileAvatar $avatar 36}}<source media="(max-width: 600px)" srcset="{{.}}">{{end}}
+        <img class="avatar" width="73" height="73" src="{{$avatar}}" alt="" referrerpolicy="no-referrer">
+      </picture>
+      <div class="node"><span>V2EX <span class="chevron">&nbsp;›&nbsp;</span> <a href="/go/flamewar">水深火热</a></span></div>
+      <h1>{{.Title}}</h1>
+      <span class="votes" title="本站只读，无法投票">
+        <button class="vote" type="button" disabled aria-label="赞同{{with .Details.Upvotes}}，{{.}} 票{{end}}">{{template "icon" "vote"}}{{with .Details.Upvotes}} &nbsp;{{.}}{{end}}</button> &nbsp;<button class="vote" type="button" disabled aria-label="反对">{{template "icon" "vote"}}</button>
+      </span> &nbsp; <small class="gray"><span class="author">{{.Member.Username}}</span> · {{template "timestamp" ($.Timestamp .Created)}}{{with .Details.Views}} · {{.}} 次点击{{end}}</small>
+    </header>
+    {{with outdatedDays .Created}}
+    <div class="outdated">这是一个创建于 {{.}} 天前的主题，其中的信息可能已经有所发展或是发生改变。</div>
+    {{end}}
+    {{if or .Content .HTML}}<div class="cell"><div class="topic_content">{{$.Content .Post}}</div></div>{{end}}
+    {{range $i, $post := .Details.Appendices}}
+    <div class="cell appendix">
+      <span class="fade">第 {{next $i}} 条附言 &nbsp;·&nbsp; {{template "timestamp" ($.Timestamp .Created)}}</span>
+      <div class="topic_content">{{$.Content .}}</div>
+    </div>
+    {{end}}
+    {{end}}
+  </article>
+
+  <section id="replies" aria-label="回复">
+    <div class="box{{if $.Prefs.Threaded}} threaded{{end}}"
+         data-replies="/replies/{{$.ID}}" data-pages="{{.Pages}}" data-count="{{.Topic.Count}}"{{if $.CanAppend}} data-settings="{{template "reply-settings" $.Prefs}}"{{end}}>
+      <div class="cell reply-bar">
+        <span class="gray" data-reply-count>{{.Topic.Count}} 条回复</span>
+        {{with .Topic.Details.Tags}}<span class="tags">{{range .}}<span>{{template "icon" "tag"}} {{.}}</span>{{end}}</span>{{end}}
+      </div>
+      {{template "pager" (pagination .Page .Pages true)}}
+      {{template "reply-rows" $}}
+    </div>
+    {{if $.CanAppend}}
+    <template id="replies-changed">
+      <div class="cell replies-changed" role="status">
+        <span>回复列表或阅读设置已变化，请重新加载本页后继续阅读。</span>
+        <button type="button" class="button small">重新加载</button>
+      </div>
+    </template>
+    {{end}}
+  </section>
+  {{end}}
+</main>
+{{template "end"}}{{end}}
+
+{{define "reply-settings"}}{{if .Threaded}}t{{end}}{{if .CodeHighlight}}c{{end}}{{if .YouTube}}y{{end}}{{if .ExternalImages}}i{{end}}{{if .Relative}}r{{end}}{{if .Wayback}}w{{end}}{{if .Infinite}}s{{end}}{{end}}
+
+{{define "replies"}}
+  <template data-page="{{.Thread.Page}}" data-pages="{{.Thread.Pages}}" data-count="{{.Thread.Topic.Count}}" data-settings="{{template "reply-settings" .Prefs}}"{{if .Thread.Incomplete}} data-incomplete{{end}}></template>
+  {{template "reply-rows" .}}
+{{end}}
+
+{{define "reply-rows"}}
+  {{range threadRows .Thread .Prefs.Threaded}}
+    <article class="cell reply{{if .Continuation}} continuation{{end}}" id="r_{{.ID}}" data-floor="{{.Floor}}" data-depth="{{.Depth}}" data-descendants="{{.Descendants}}">
+      {{range .Lines}}<i class="branch-line" data-level="{{.}}"></i>{{end}}
+      {{$avatar := avatar .Member.Avatar}}
+      <picture>
+        {{with mobileAvatar $avatar 24}}<source media="(max-width: 600px)" srcset="{{.}}">{{end}}
+        <img class="avatar" width="48" height="48" loading="lazy" src="{{$avatar}}" alt="" referrerpolicy="no-referrer">
+      </picture>
+      <div>
+        <header>
+          <div class="byline">
+            <strong>{{.Member.Username}}</strong>
+            {{if eq .Member.Username $.Thread.Topic.Member.Username}}<span class="badge">OP</span>{{end}}
+            <span class="ago">{{template "timestamp" ($.Timestamp .Created)}}{{with .Via}} via {{.}}{{end}}</span>
+            {{with .Thanks}}<span class="thanks fade" aria-label="{{.}} 次感谢"><img src="{{asset "heart.png"}}" width="14" height="14" alt="感谢">{{.}}</span>{{end}}
+          </div>
+          {{if .ParentPage}}<a class="cross-page" href="?p={{.ParentPage}}#r_{{.Parent.ID}}" title="查看 @{{.Parent.Member.Username}} 的回复">#{{.Parent.Floor}}</a>{{end}}
+          <a class="no" href="?p={{$.Thread.Page}}#r_{{.ID}}">{{.Floor}}</a>
+        </header>
+        <div class="reply_content">{{$.Content .Post}}</div>
+        {{if .Descendants}}<button class="branch-toggle" type="button" aria-expanded="true" aria-label="收起 {{.Descendants}} 条回复" hidden><span class="branch-count">展开 {{.Descendants}} 条回复</span></button>{{end}}
+      </div>
+    </article>
+  {{end}}
+  {{if .Thread.Incomplete}}
+    <div class="cell replies-changed" role="status">回复列表已变化，本页可能缺少部分回复。请稍后重新加载。</div>
+  {{end}}
+  {{template "pager" (pagination .Thread.Page .Thread.Pages true)}}
+{{end}}

@@ -1,0 +1,64 @@
+{{/*
+SPDX-FileCopyrightText: 2026 V2Archive contributors
+SPDX-License-Identifier: AGPL-3.0-only
+*/}}
+
+{{define "search-bar"}}
+<form method="post" action="/search" class="search-bar" role="search" autocomplete="off">
+  <input type="search" name="q" aria-label="全文搜索" placeholder="全文搜索" title="搜索水深火热节点" value="{{.Search.Query}}" required maxlength="100" spellcheck="false">
+  {{if .Search.Query}}<input type="hidden" name="return" value="{{.Path}}">{{end}}
+  <button aria-label="搜索" title="全文搜索">{{template "icon" "search"}}</button>
+</form>
+{{template "search-progress"}}
+{{end}}
+
+{{define "search"}}{{template "head" .}}
+<main class="results" data-relative="{{.Prefs.Relative}}">
+  {{template "search-bar" .}}
+  <section class="box" aria-label="搜索结果">
+    <header class="results-heading">
+      <h1>水深火热</h1>
+      <span>{{.Search.Total}} 条结果</span>
+      <span>SOV2EX</span>
+    </header>
+    {{range .Search.Topics}}
+    <article>
+      <h2>
+        <a href="/t/{{.ID}}">
+        {{range $i,$part := split .Title $.Search.Query}}{{if $i}}<mark>{{$.Search.Query}}</mark>{{end}}{{$part}}{{end -}}
+        </a>
+      </h2>
+      {{if .Excerpt}}<p class="excerpt">{{range $i,$part := split .Excerpt $.Search.Query}}{{if $i}}<mark>{{$.Search.Query}}</mark>{{end}}{{$part}}{{end}}</p>{{end}}
+      <footer>
+        <span class="result-node">水深火热</span>
+        <strong>{{.Member}}</strong>
+        {{template "timestamp" ($.Timestamp .Created)}}
+        <span class="result-replies" aria-label="{{.Replies}} 条回复">{{template "icon" "comment"}}{{.Replies}}</span>
+      </footer>
+    </article>
+    {{else}}
+    <p class="empty-results">没有找到相关帖子，换个关键词试试。</p>
+    {{end}}
+    {{if or .Search.More (gt .Search.Number 1)}}
+    <form class="result-pages" method="post" action="/search" aria-label="搜索分页">
+      <input type="hidden" name="q" value="{{.Search.Query}}">
+      <input type="hidden" name="return" value="{{.Path}}">
+      <button class="button small" name="p" value="{{prev .Search.Number}}" {{if eq .Search.Number 1}}disabled{{end}}>上一页</button>
+      <span>第 {{.Search.Number}} 页</span>
+      <button class="button small" name="p" value="{{next .Search.Number}}" {{if not .Search.More}}disabled{{end}}>下一页</button>
+    </form>
+    {{end}}
+  </section>
+</main>
+{{template "end"}}{{end}}
+{{define "dots"}}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>{{end}}
+
+{{define "search-progress"}}
+<template id="search-progress">
+  <div class="notice progress" role="status">
+    {{template "sketch"}}
+    <h1>搜索中{{template "dots"}}</h1>
+    <button type="button" class="button" data-cancel>取消</button>
+  </div>
+</template>
+{{end}}

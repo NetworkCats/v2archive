@@ -1,0 +1,17 @@
+name: v2archive-prod
+services:
+  v2archive:
+    extends:
+      file: deploy/container.yaml
+      service: v2archive
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    environment:
+      DEV_MODE: "false"
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-}
+volumes:
+  cache:

@@ -1,0 +1,73 @@
+{{/*
+SPDX-FileCopyrightText: 2026 V2Archive contributors
+SPDX-License-Identifier: AGPL-3.0-only
+*/}}
+
+{{define "home"}}{{template "head" .}}
+<main class="container home">
+  <div class="panel-container">
+    <button type="button" class="home-logo" aria-label="让 Logo 抖动">
+      <span class="site-logo" aria-hidden="true"></span>
+    </button>
+    <svg width="0" height="0" aria-hidden="true">
+      {{range $i := 4}}
+      <filter id="line-{{$i}}">
+        <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="1{{$i}}" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="5.5" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      {{end}}
+    </svg>
+    <form method="post" action="/search" class="search-bar" role="search" autocomplete="off">
+      <input type="hidden" name="lookup" value="1">
+      <input type="search" name="q" aria-label="搜索或输入链接" placeholder="搜索或输入链接"
+             spellcheck="false" required maxlength="2048">
+      <button aria-label="搜索" title="搜索">{{template "icon" "search"}}</button>
+    </form>
+    {{template "search-progress"}}
+    {{if .Key}}<noscript>请启用 JavaScript 完成验证。</noscript>{{end}}
+  </div>
+</main>
+{{template "end"}}{{end}}
+
+{{define "challenge"}}{{template "head" .}}
+<main class="container">{{template "challenge-body" .}}</main>
+{{if eq .Action "search"}}{{template "search-progress"}}{{end}}
+{{template "end"}}{{end}}
+
+{{define "challenge-body"}}
+{{$search := eq .Action "search"}}
+{{$list := eq .Action "list"}}
+<div class="notice challenge">
+  {{if and .Key (not $search)}}{{template "sketch"}}{{end}}
+  <h1>完成验证</h1>
+  {{if not $search}}<p>{{.Input}}</p>{{end}}
+  {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
+  <form method="post" action="{{if $list}}/go/flamewar{{else if $search}}/search{{else}}/t/{{.ID}}{{end}}">
+    {{if $search}}
+    <input type="hidden" name="q" value="{{.Input}}">
+    <input type="hidden" name="p" value="{{.Search.Number}}">
+    {{else}}
+    <input type="hidden" name="p" value="{{.Number}}">
+    {{end}}
+    <input type="hidden" name="return" value="{{.Return}}">
+    {{if .Key}}
+    <input type="hidden" name="verify" value="1">
+    <div class="cf-turnstile" data-size="flexible" data-sitekey="{{.Key}}" data-action="{{.Action}}" data-theme="{{.Theme}}"></div>
+    <noscript>此实例启用了 Turnstile，请开启 JavaScript 后完成验证。</noscript>
+    {{end}}
+    <div class="controls">
+      <a class="button" href="{{.Return}}" data-cancel>取消</a>
+    </div>
+  </form>
+</div>
+{{end}}
+
+{{define "error"}}{{template "head" .}}
+<main class="container">
+  <div class="notice">
+    <h1>请求未完成</h1>
+    <p role="alert">{{.Message}}</p>
+    <a class="button" href="/">返回首页</a>
+  </div>
+</main>
+{{template "end"}}{{end}}

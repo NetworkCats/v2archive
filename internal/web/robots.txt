@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /api/
+Disallow: /replies/
+
+# Noindex is nonstandard here. Keep these pages crawlable so bots can
+# read their X-Robots-Tag headers and robots meta tags.
+Noindex: /t/
+Noindex: /go/flamewar
+Noindex: /search
+Noindex: /settings

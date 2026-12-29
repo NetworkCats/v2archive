@@ -1,0 +1,166 @@
+# SPDX-FileCopyrightText: 2026 V2Archive contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+---
+- name: Deploy the V2Archive Cloudflare origin
+  hosts: production
+  become: true
+  serial: 1
+  vars:
+    local_origin: "{{ playbook_dir }}/.."
+    remote_root: /opt/v2archive
+    remote_origin: "{{ remote_root }}/deploy/production"
+  tasks:
+    - name: Validate the host and origin name
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == 'Debian'
+          - ansible_facts['service_mgr'] == 'systemd'
+          - origin_domain is match('^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$')
+          - origin_domain | length <= 253
+
+    - name: Check controller inputs
+      delegate_to: localhost
+      become: false
+      ansible.builtin.stat:
+        path: "{{ local_origin }}/{{ item }}"
+      loop: [".env", "ssl/origin.pem", "ssl/origin.key"]
+      register: input_file
+      failed_when: not input_file.stat.isreg | default(false)
+
+    - name: Check for an existing deployment directory
+      ansible.builtin.stat:
+        path: "{{ remote_root }}"
+      register: existing_root
+
+    - name: Protect unmanaged directories from source replacement
+      when: existing_root.stat.exists
+      ansible.builtin.command: test -f {{ remote_root }}/.ansible-origin
+      changed_when: false
+
+    - name: Prepare Docker
+      ansible.builtin.import_tasks: docker.yml
+
+    - name: Create private deployment directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+      loop:
+        - "{{ remote_root }}"
+        - "{{ remote_root }}/deploy"
+        - "{{ remote_origin }}"
+        - "{{ remote_origin }}/ssl"
+
+    - name: Mark this directory as managed by the playbook
+      ansible.builtin.copy:
+        dest: "{{ remote_root }}/.ansible-origin"
+        content: "V2Archive origin deployment\n"
+        mode: "0600"
+
+    - name: Copy the Compose definitions
+      ansible.builtin.copy:
+        src: "{{ local_origin }}/{{ item.src }}"
+        dest: "{{ remote_root }}/deploy/{{ item.dest }}"
+        mode: "0600"
+      loop:
+        - {src: ../container.yaml, dest: container.yaml}
+        - {src: compose.yaml, dest: production/compose.yaml}
+
+    - name: Install the origin certificate and private key
+      ansible.builtin.copy:
+        src: "{{ local_origin }}/ssl/origin.{{ item }}"
+        dest: "{{ remote_origin }}/ssl/{{ origin_domain }}.{{ item }}"
+        mode: "0600"
+      loop: [pem, key]
+      register: tls_files
+      no_log: true
+      diff: false
+
+    - name: Check certificate expiry
+      ansible.builtin.command: openssl x509 -in {{ remote_origin }}/ssl/{{ origin_domain }}.pem -noout -checkend 0
+      changed_when: false
+
+    - name: Check certificate hostname
+      ansible.builtin.command:
+        argv: [openssl, x509, -in, "{{ remote_origin }}/ssl/{{ origin_domain }}.pem", -noout, -checkhost, "{{ origin_domain }}"]
+      register: certificate
+      changed_when: false
+      failed_when: certificate.rc != 0 or 'does match certificate' not in certificate.stdout
+
+    - name: Render the origin virtual host
+      ansible.builtin.copy:
+        content: "{{ lookup('ansible.builtin.file', local_origin + '/nginx.conf') | replace('archive.example.com', origin_domain) }}\n"
+        dest: "{{ remote_origin }}/nginx.conf"
+        mode: "0600"
+      register: nginx_config
+
+    - name: Install the environment and track bind mount revisions
+      ansible.builtin.copy:
+        dest: "{{ remote_origin }}/.env"
+        mode: "0600"
+        content: |
+          {{ lookup('ansible.builtin.file', local_origin + '/.env') }}
+          ORIGIN_REVISION={{ ([nginx_config.checksum] + (tls_files.results | map(attribute='checksum') | list)) | join(':') | hash('sha256') }}
+      no_log: true
+      diff: false
+
+    - name: Resolve the application image using Compose
+      ansible.builtin.command: docker compose config --images v2archive
+      args:
+        chdir: "{{ remote_origin }}"
+      register: app_image
+      changed_when: false
+
+    - name: Build the unpublished application from the working tree
+      ansible.builtin.include_tasks: source.yml
+      when: app_image.stdout == 'v2archive-origin:local'
+
+    - name: Pull the published image before replacing the running application
+      ansible.builtin.command: docker compose pull v2archive
+      args:
+        chdir: "{{ remote_origin }}"
+      when: app_image.stdout != 'v2archive-origin:local'
+      changed_when: false
+
+    - name: Validate and start the stack
+      module_defaults:
+        ansible.builtin.command:
+          chdir: "{{ remote_origin }}"
+      block:
+        - name: Check Nginx configuration and TLS key pair
+          ansible.builtin.command: docker compose run --rm --no-deps nginx nginx -t
+          changed_when: false
+
+        - name: Reconcile the containers without removing the data volume
+          ansible.builtin.command: docker compose up --no-build -d --wait --wait-timeout 120
+          register: deployment
+          changed_when: deployment.stderr is search('Creating|Recreating|Starting')
+
+        - name: Check HTTPS through Nginx and the application on loopback
+          ansible.builtin.command:
+            argv:
+              - curl
+              - --silent
+              - --show-error
+              - --insecure
+              - --noproxy
+              - "*"
+              - --max-time
+              - "5"
+              - --resolve
+              - "{{ origin_domain }}:443:127.0.0.1"
+              - --header
+              - "CF-Connecting-IP: 192.0.2.1"
+              - --output
+              - /dev/null
+              - --write-out
+              - "%{http_code}"
+              - "https://{{ origin_domain }}/"
+          register: origin_check
+          until: origin_check.rc == 0 and origin_check.stdout == '200'
+          retries: 10
+          delay: 2
+          changed_when: false

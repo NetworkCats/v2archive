@@ -1,0 +1,68 @@
+/*
+ * SPDX-FileCopyrightText: 2026 V2Archive contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.results {
+  max-width: 700px;
+  margin-inline: auto;
+  padding: 20px 16px 40px;
+
+  .search-bar { margin-bottom: 12px; }
+  h1 { margin: 0; font-size: 15px; color: var(--text); }
+  h2 { font-size: 17px; font-weight: 500; margin: 0; line-height: 1.5; }
+  h2 a { color: var(--text); }
+  h2 a::after { content: ""; position: absolute; inset: 0; }
+  h2 a:hover { text-decoration: none; }
+  mark { color: inherit; background: #e5b83a40; }
+  .octicon { width: 14px; height: 14px; }
+
+  article {
+    padding: 14px 16px;
+    overflow-wrap: anywhere;
+    position: relative;
+
+    &:hover { background: var(--alt); }
+    &:hover h2 a { color: var(--nav-hover); }
+  }
+
+  .excerpt {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 5px 0 0;
+    color: var(--nav-link);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}
+
+.results-heading, .result-pages, .results footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--hint);
+  font-size: 13px;
+}
+.results-heading, .result-pages { padding: 12px 16px; }
+.results-heading span:last-child { margin-inline-start: auto; font-size: 12px; }
+.results article, .result-pages { border-top: 1px solid var(--rule); }
+.results footer {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+
+  strong { color: var(--nav-link); }
+  span { display: inline-flex; align-items: center; gap: 4px; }
+}
+.result-node { border-radius: 2px; background: var(--wrapper); padding: 2px 5px; }
+.result-pages { justify-content: space-between; }
+.empty-results { padding: 30px 12px 50px; text-align: center; color: var(--hint); font-size: 14px; }
+@media (width <= 600px) {
+  .results { padding: 10px 5px 24px; }
+  .results article, .results-heading, .result-pages { padding: 12px; }
+  .results h2 { font-size: 16px; }
+  .results footer { gap: 7px; }
+  .results footer strong { max-width: 26vw; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+}

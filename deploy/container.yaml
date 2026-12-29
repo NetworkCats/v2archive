@@ -1,0 +1,16 @@
+services:
+  v2archive:
+    environment:
+      V2EX_CONCURRENCY: ${V2EX_CONCURRENCY:-4}
+      SOLANA_PRIVATE_KEY: ${SOLANA_PRIVATE_KEY:?Set the private key of a V2EX-linked Solana wallet}
+    volumes:
+      - cache:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 55s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

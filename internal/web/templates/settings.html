@@ -1,0 +1,39 @@
+{{/*
+SPDX-FileCopyrightText: 2026 V2Archive contributors
+SPDX-License-Identifier: AGPL-3.0-only
+*/}}
+
+{{define "settings"}}{{template "head" .}}
+<main class="settings">
+  <form method="post" action="/settings" autocomplete="off">
+    <input type="hidden" name="return" value="{{.Return}}">
+    <fieldset>
+      <legend>阅读设置</legend>
+      <label>颜色模式
+        <select name="theme">
+          <option value="auto" {{if eq .Theme "auto"}}selected{{end}}>跟随设备</option>
+          <option value="light" {{if eq .Theme "light"}}selected{{end}}>浅色</option>
+          <option value="dark" {{if eq .Theme "dark"}}selected{{end}}>深色</option>
+        </select>
+      </label>
+      <label>无限滚动<input type="checkbox" name="infinite" {{if .Prefs.Infinite}}checked{{end}}></label>
+      <label>显示相对时间<input type="checkbox" name="relative" {{if .Prefs.Relative}}checked{{end}}></label>
+      <label>用 archive.org 打开旧帖外链<input type="checkbox" name="wayback" aria-describedby="wayback-hint" {{if .Prefs.Wayback}}checked{{end}}></label>
+      <p id="wayback-hint">帖子发布满 10 年时，正文和回复中的外链就会指向最接近发帖或回复时间的网页快照。部分网页可能没有存档。</p>
+      <label>楼中楼模式<input type="checkbox" name="threaded" aria-describedby="threaded-hint" {{if .Prefs.Threaded}}checked{{end}}></label>
+      <p id="threaded-hint">旧帖会根据楼号和开头的 @ 用户推测回复关系。关闭后按楼层顺序显示。</p>
+      <label>代码高亮<input type="checkbox" name="codeHighlight" {{if .Prefs.CodeHighlight}}checked{{end}}></label>
+      <label>嵌入 YouTube 视频<input type="checkbox" name="youtube" aria-describedby="youtube-hint" {{if .Prefs.YouTube}}checked{{end}}></label>
+      <p id="youtube-hint">加载播放器时，YouTube 会收到你的 IP 地址和本站域名。关闭后只显示链接。</p>
+      <label>显示外部图片<input type="checkbox" name="externalImages" aria-describedby="external-images-hint" {{if .Prefs.ExternalImages}}checked{{end}}></label>
+      <p id="external-images-hint">外部图床可能记录你的 IP 地址。关闭后，除 V2EX 图床和 Imgur 外的图片只显示链接。</p>
+      <noscript><p>无限滚动和折叠回复需要 JavaScript，仍可使用分页链接阅读。</p></noscript>
+    </fieldset>
+    <p>设置保存在当前浏览器的 Cookie 中。</p>
+    <div>
+      <button class="button" name="action" value="reset">恢复默认</button>
+      <button class="button" name="action" value="save">保存设置</button>
+    </div>
+  </form>
+</main>
+{{template "end"}}{{end}}

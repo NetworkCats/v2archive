@@ -1,0 +1,9 @@
+production:
+  hosts:
+    origin:
+      ansible_host: 192.0.2.10
+      ansible_port: 22
+      ansible_user: deploy
+      ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+      ansible_ssh_common_args: "-o IdentitiesOnly=yes -o PreferredAuthentications=publickey -o StrictHostKeyChecking=yes"
+      origin_domain: archive.example.com

@@ -22,7 +22,10 @@ func parseList(doc *goquery.Document, page int) (v2ex.TopicList, error) {
 	list.Page = page
 	rows := doc.Find("#Main #TopicsNode")
 	pages, err := parsePagination(rows.Parent(), page, list.Total)
-	if err != nil || list.Total <= 0 || page < 1 || pages != 1+(list.Total-1)/v2ex.TopicsPerPage {
+	if err != nil {
+		return list, err
+	}
+	if list.Total <= 0 || page < 1 || pages != 1+(list.Total-1)/v2ex.TopicsPerPage {
 		return list, incomplete("list.pagination")
 	}
 	list.Pages = pages

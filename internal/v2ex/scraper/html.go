@@ -5,7 +5,6 @@ package scraper
 
 import (
 	"cmp"
-	"fmt"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
+	"go.uber.org/zap"
 	"golang.org/x/net/html"
 
 	"v2archive/internal/v2ex"
@@ -106,8 +106,8 @@ func plainText(el *goquery.Selection) string {
 }
 
 // Field names are fixed by the parser. Never include page text or URLs in errors.
-func incomplete(field string) error {
-	return fmt.Errorf("%w: %s", v2ex.ErrIncomplete, field)
+func incomplete(field string, details ...zap.Field) *v2ex.ParseError {
+	return &v2ex.ParseError{Field: field, Details: details}
 }
 
 func parsePage(doc *goquery.Document, id int64, page int) (topicPage, error) {

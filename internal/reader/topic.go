@@ -8,6 +8,8 @@ import (
 	"errors"
 	"time"
 
+	"go.uber.org/zap"
+
 	"v2archive/internal/archive"
 	"v2archive/internal/v2ex"
 )
@@ -89,6 +91,11 @@ func (r *Reader) updateTopic(ctx context.Context, key pageKey, prev archive.Page
 	// Only the local write gets a new deadline after a fetch times out.
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return ctx.Err()
+	}
+	// The shared refresh hides this failure from all callers with a fallback.
+	if errors.Is(err, v2ex.ErrIncomplete) {
+		fields := v2ex.FetchFields(key.id, key.number, err)
+		zap.L().Warn("V2EX refresh incomplete", append(fields, zap.Bool("cache_fallback", true))...)
 	}
 	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
 	defer cancel()

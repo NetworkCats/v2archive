@@ -42,7 +42,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	if list.Page == 0 {
 		list, err = s.reader.RefreshList(r.Context(), number)
 		if err != nil {
-			s.fetchError(w, r, err)
+			s.fetchError(w, r, 0, number, err)
 			return
 		}
 		if r.Method == http.MethodPost && key.ip.IsValid() {

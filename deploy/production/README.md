@@ -55,3 +55,13 @@ ansible-playbook -i ansible/inventory.yml ansible/deploy.yml
 - 在服务器上用 root 进入 `/opt/v2archive/deploy/production`，运行 `docker compose ps`、`docker compose logs --tail=100` 查看状态。更新 Nginx 基础镜像可先运行 `docker compose pull nginx`，再执行 playbook。不要使用 `down -v`，以免删除数据库卷。
 - 从外部网络分别对源站 IPv4 和 IPv6 使用正确的域名和 SNI 进行直连测试。即使自带合法格式的 `CF-Connecting-IP` 也应在建立 TLS 前被防火墙阻止。经 Cloudflare 访问应正常。若直连成功，立即关闭公网入口并检查防火墙。
 - 本目录的 `./test-nginx.sh` 可在控制机使用 Docker 和 OpenSSL 测试头部处理。它不检查实际防火墙或公网回程。
+
+## 排查回源失败
+
+在源站部署目录运行 `docker compose logs --since 24h --no-log-prefix v2archive` 查看应用日志。按 `topic_id` 和 `page` 定位帖子页，列表请求没有 `topic_id`。排查时先看 `parse_field`，再看对应的诊断字段。
+
+- `V2EX fetch failed` 中的 `status` 是应用返回的 HTTP 状态码。`V2EX refresh incomplete` 带有 `cache_fallback=true`，表示刷新未通过完整性校验，应用进入缓存回退流程。
+- `reply.parent missing` 中的 `reply_row` 是按 HTML 顺序从 1 开始计数的位置，`floor` 是实际楼层。`reply_id`、`depth`、`has_parent_attr` 和 `join_count` 可用来核对父回复标记。
+- `page bounds` 中的 `total`、`pages` 是帖子总回复数和总页数。`rows`、`first_floor`、`last_floor` 是本页读到的回复数和楼层范围，`inferred_page_size` 是根据回复数据推算的每页容量。
+
+日志含帖子和回复 ID，对外分享前请脱敏。

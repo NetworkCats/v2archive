@@ -4,6 +4,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -28,7 +29,15 @@ func requestedPage(r *http.Request) (int, bool) {
 	return n, err == nil && len(params["p"]) == 1 && n >= 1 && n <= 10000 && strconv.Itoa(n) == raw
 }
 
-func (s *Server) fetchError(w http.ResponseWriter, r *http.Request, err error) {
+func (s *Server) fetchError(w http.ResponseWriter, r *http.Request, id int64, number int, err error) {
+	warn := func(status int) {
+		if errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+			return
+		}
+		fields := v2ex.FetchFields(id, number, err)
+		fields = append(fields, zap.String("route", r.Pattern), zap.Int("status", status))
+		zap.L().Warn("V2EX fetch failed", fields...)
+	}
 	var rate *limit.RateLimit
 	switch {
 	case errors.As(err, &rate):
@@ -39,11 +48,12 @@ func (s *Server) fetchError(w http.ResponseWriter, r *http.Request, err error) {
 		w.Header().Set("Retry-After", "5")
 		s.render(w, r, http.StatusServiceUnavailable, "error", page{Message: "当前访问人数较多，请稍后重试。"})
 	case errors.Is(err, v2ex.ErrForbidden):
+		warn(http.StatusForbidden)
 		s.render(w, r, http.StatusForbidden, "error", page{Message: "V2EX 拒绝访问，请稍后重试。"})
 	case errors.Is(err, v2ex.ErrNode):
 		s.render(w, r, http.StatusUnprocessableEntity, "error", page{Message: "这个帖子不在水深火热节点。"})
 	default:
-		zap.L().Warn("V2EX fetch failed", zap.String("route", r.Pattern), zap.Error(err))
+		warn(http.StatusBadGateway)
 		s.render(w, r, http.StatusBadGateway, "error", page{Message: "暂时无法获取 V2EX 数据，请稍后重试。"})
 	}
 }

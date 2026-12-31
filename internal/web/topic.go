@@ -41,7 +41,7 @@ func (s *Server) topic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		s.fetchError(w, r, err)
+		s.fetchError(w, r, id, number, err)
 		return
 	}
 	if r.Method == http.MethodPost {

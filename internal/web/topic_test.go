@@ -18,6 +18,16 @@ import (
 	"v2archive/internal/v2ex"
 )
 
+// Advance the fake clock to the stored deadline, independent of time-of-day policy.
+func waitForExpiry(t *testing.T, h *testServer, id int64, number int) {
+	t.Helper()
+	p, err := h.store.Read(t.Context(), id, number)
+	if err != nil || !p.Fresh() {
+		t.Fatalf("expected fresh page %d: expiry=%d err=%v", number, p.Expires, err)
+	}
+	time.Sleep(time.Until(time.Unix(p.Expires, 0)))
+}
+
 func TestReadOnDemand(t *testing.T) {
 	h, f := setup(t, testOptions{turnstile: true})
 	f.replies = 240
@@ -68,7 +78,7 @@ func TestDeletedOrUnavailableTopic(t *testing.T) {
 			}
 		}
 		read()
-		time.Sleep(2 * time.Minute)
+		waitForExpiry(t, h, 42, 1)
 		f.err = v2ex.ErrIncomplete
 		read()
 		read()
@@ -127,7 +137,7 @@ func TestShortFirstPagePreservesCache(t *testing.T) {
 				if second {
 					request(t, h, "GET", "/t/42?p=2", nil, 200)
 				}
-				time.Sleep(2 * time.Minute)
+				waitForExpiry(t, h, 42, 1)
 				calls := f.calls
 				h.Source = shortFirstPage{f}
 				f.title = "updated title"
@@ -344,7 +354,7 @@ func TestLaterPageUpdatesSharedTopic(t *testing.T) {
 		request(t, h, "GET", second, nil, 200)
 		time.Sleep(time.Minute)
 		request(t, h, "GET", "/t/42", nil, 200)
-		time.Sleep(time.Minute)
+		waitForExpiry(t, h, 42, 2)
 
 		// Only page two has expired. Its edits should also appear on the cached first page.
 		f.replies++
@@ -493,7 +503,7 @@ func TestParallelRefreshKeepsTimeoutDelay(t *testing.T) {
 		h, f := setup(t, testOptions{workers: 2})
 		f.replies = 101
 		requireSave(t, h.store, f.fixture(42))
-		time.Sleep(2 * time.Minute)
+		waitForExpiry(t, h, 42, 1)
 		src := &timedOutTopic{source: f}
 		h.Source = src
 		start := time.Now()

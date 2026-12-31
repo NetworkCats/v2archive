@@ -100,28 +100,7 @@ func pageExpiry(ctx context.Context, tx *sql.Tx, t v2ex.Thread, requestID int64)
 		}
 	}
 	now := time.Now()
-	return now.Add(topicTTL(now.Sub(time.Unix(t.Topic.Created, 0)))).Unix(), nil
-}
-
-// topicTTL uses the original publication date for all reply pages.
-func topicTTL(age time.Duration) time.Duration {
-	const day = 24 * time.Hour
-	switch {
-	case age < day:
-		return 2 * time.Minute
-	case age < 7*day:
-		return 10 * time.Minute
-	case age < 30*day:
-		return time.Hour
-	case age < 365*day:
-		return 6 * time.Hour
-	case age < 5*365*day:
-		return 7 * day
-	case age < 10*365*day:
-		return 30 * day
-	default:
-		return 365 * day
-	}
+	return now.Add(topicTTL(now, t)).Unix(), nil
 }
 
 func writeReplies(ctx context.Context, tx *sql.Tx, t v2ex.Thread) error {

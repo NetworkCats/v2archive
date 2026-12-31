@@ -22,14 +22,22 @@ func TestPageExpiryByTopicAge(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer func() { _ = s.Close() }()
+		// Use weekday peak hours for both sides of each age threshold.
+		now := time.Now().In(beijing)
+		monday := time.Date(now.Year(), now.Month(), now.Day()+8-int(now.Weekday()), 10, 0, 0, 0, beijing)
+		time.Sleep(time.Until(monday))
 		const day = 24 * time.Hour
 		for i, tc := range []struct{ age, before, after time.Duration }{
-			{day, 2 * time.Minute, 10 * time.Minute},
-			{7 * day, 10 * time.Minute, time.Hour},
-			{30 * day, time.Hour, 6 * time.Hour},
-			{365 * day, 6 * time.Hour, 7 * day},
-			{5 * 365 * day, 7 * day, 30 * day},
-			{10 * 365 * day, 30 * day, 365 * day},
+			{time.Hour, 3 * time.Minute, 5 * time.Minute},
+			{6 * time.Hour, 5 * time.Minute, 10 * time.Minute},
+			{day, 10 * time.Minute, 15 * time.Minute},
+			{3 * day, 15 * time.Minute, 30 * time.Minute},
+			{7 * day, 30 * time.Minute, 2 * time.Hour},
+			{30 * day, 2 * time.Hour, 12 * time.Hour},
+			{90 * day, 12 * time.Hour, day},
+			{365 * day, day, 30 * day},
+			{5 * 365 * day, 30 * day, 90 * day},
+			{10 * 365 * day, 90 * day, 365 * day},
 		} {
 			id := int64(i + 1)
 			start := time.Now()
@@ -39,7 +47,7 @@ func TestPageExpiryByTopicAge(t *testing.T) {
 					time.Sleep(time.Second)
 				}
 				thread := v2ex.Thread{Page: page, Pages: 2, First: page, Topic: topic,
-					Replies: []v2ex.Reply{{TopicID: id, Post: v2ex.Post{ID: int64(page), Created: time.Now().Unix()}}}}
+					Replies: []v2ex.Reply{{TopicID: id, Post: v2ex.Post{ID: int64(page), Created: topic.Created}}}}
 				if err := s.Save(t.Context(), thread, s.StartRequest()); err != nil {
 					t.Fatal(err)
 				}

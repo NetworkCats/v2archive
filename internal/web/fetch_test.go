@@ -12,7 +12,6 @@ import (
 	"strings"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
@@ -86,7 +85,7 @@ func TestIncompleteRefreshLog(t *testing.T) {
 		h, src := setup(t, testOptions{})
 		logs := captureFetchLogs(t)
 		request(t, h, "GET", "/t/42", nil, 200)
-		time.Sleep(2 * time.Minute)
+		waitForExpiry(t, h, 42, 1)
 		src.err = &v2ex.ParseError{Field: "page bounds"}
 		request(t, h, "GET", "/t/42", nil, 200)
 		request(t, h, "GET", "/t/42", nil, 200)

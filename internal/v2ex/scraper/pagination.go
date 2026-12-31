@@ -44,18 +44,22 @@ func (p topicPage) thread(number int) (v2ex.Thread, error) {
 		(size > 0 && (p.topic.Count-1)/size+1 != p.pages) {
 		return v2ex.Thread{}, incomplete("page bounds")
 	}
-	seen := make(map[int64]bool)
+	floors := make(map[int64]int, len(p.rows))
 	for i, row := range p.rows {
-		if row.floor != t.First+i || seen[row.reply.ID] {
+		if row.floor != t.First+i || floors[row.reply.ID] != 0 {
 			return v2ex.Thread{}, incomplete("floor sequence or duplicate reply")
 		}
-		if parent := row.reply.ParentID; parent != 0 && (parent == row.reply.ID || number == 1 && !seen[parent]) {
-			return v2ex.Thread{}, incomplete("reply parent")
-		}
-		if row.reply.ParentID != 0 {
+		floors[row.reply.ID] = row.floor
+	}
+	for _, row := range p.rows {
+		if parent := row.reply.ParentID; parent != 0 {
+			// Only later pages can reference a parent outside this page.
+			floor, onPage := floors[parent]
+			if floor >= row.floor || (!onPage && number == 1) {
+				return v2ex.Thread{}, incomplete("reply parent")
+			}
 			t.Topic.Details.Native = true
 		}
-		seen[row.reply.ID] = true
 		t.Replies = append(t.Replies, row.reply)
 	}
 	return t, nil

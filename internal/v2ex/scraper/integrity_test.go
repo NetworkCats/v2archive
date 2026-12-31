@@ -68,3 +68,76 @@ func TestSinglePageIntegrity(t *testing.T) {
 		}
 	}
 }
+
+func TestReplyParentMarkup(t *testing.T) {
+	const join = `<i class="reply-tree-join" data-for="101"></i>`
+	const wrapped = `<div class="branch">` + join + `</div>`
+	const depth = `data-depth="1"`
+	for _, tc := range []struct {
+		name, attrs, marker, content string
+		want                         int64
+		invalid                      bool
+	}{
+		{name: "wrapped", attrs: depth, marker: wrapped, want: 101},
+		{name: "wrapped without depth", marker: wrapped, want: 101},
+		{name: "matching sources", attrs: `data-parent-id="101"`, marker: wrapped, want: 101},
+		{name: "body only", content: join},
+		{name: "body alongside marker", marker: wrapped, content: join, want: 101},
+		{name: "missing parent", attrs: depth, content: join, invalid: true},
+		{name: "conflicting sources", attrs: `data-parent-id="100"`, marker: wrapped, invalid: true},
+		{name: "duplicate markers", marker: join + wrapped, invalid: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := strings.NewReplacer(
+				`id="r_102"`, `id="r_102" `+tc.attrs,
+				join, tc.marker,
+				`<p>reply</p>`, `<p>reply</p>`+tc.content,
+			).Replace(testPage(1))
+			p, err := parseFixture(t, body, 1)
+			if tc.invalid {
+				if !errors.Is(err, v2ex.ErrIncomplete) {
+					t.Fatalf("expected incomplete reply, got %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(p.rows) != 2 || p.rows[0].reply.ParentID != 0 || p.rows[1].reply.ParentID != tc.want {
+				t.Fatalf("unexpected parent IDs: %+v", p.rows)
+			}
+		})
+	}
+}
+
+func TestReplyParentOrder(t *testing.T) {
+	for _, tc := range []struct {
+		name                      string
+		page                      int
+		firstParent, secondParent int64
+		invalid                   bool
+	}{
+		{"unknown on first page", 1, 99, 0, true},
+		{"previous page and earlier floor", 2, 99, 101, false},
+		{"self", 2, 101, 0, true},
+		{"later floor", 2, 102, 0, true},
+		{"cycle", 2, 102, 101, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			first := (tc.page-1)*2 + 1
+			p := topicPage{topic: v2ex.Topic{Count: 4}, pages: 2, rows: []replyRow{
+				{floor: first, reply: v2ex.Reply{Post: v2ex.Post{ID: 101}, ParentID: tc.firstParent}},
+				{floor: first + 1, reply: v2ex.Reply{Post: v2ex.Post{ID: 102}, ParentID: tc.secondParent}},
+			}}
+			got, err := p.thread(tc.page)
+			if tc.invalid {
+				if !errors.Is(err, v2ex.ErrIncomplete) {
+					t.Fatalf("expected invalid parent, got %v", err)
+				}
+			} else if err != nil || !got.Topic.Details.Native || len(got.Replies) != 2 ||
+				got.Replies[0].ParentID != tc.firstParent || got.Replies[1].ParentID != tc.secondParent {
+				t.Fatal(got, err)
+			}
+		})
+	}
+}

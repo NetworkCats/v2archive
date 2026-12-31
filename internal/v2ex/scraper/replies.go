@@ -21,6 +21,8 @@ type replyRow struct {
 	reply v2ex.Reply
 }
 
+const replyCell = ".cell[id^='r_']"
+
 var (
 	replyCount = regexp.MustCompile(`(?i)^([0-9,]+)\s*(?:条回复|repl(?:y|ies))`)
 	noReplies  = regexp.MustCompile(`(?i)目前尚无回复|暂无回复|no (?:comments|replies) yet`)
@@ -50,7 +52,7 @@ func (p *topicPage) parseReplies(replies *goquery.Selection, ld *ldTopic, page i
 		return err
 	}
 	p.pages = pages
-	for _, el := range replies.Find(".cell[id^='r_']").EachIter() {
+	for _, el := range replies.Find(replyCell).EachIter() {
 		row, err := parseReply(el, t.ID)
 		if err != nil {
 			return fmt.Errorf("reply row %d: %w", len(p.rows)+1, err)
@@ -107,7 +109,10 @@ func parseReply(el *goquery.Selection, topic int64) (replyRow, error) {
 		r.ThanksMissing = true
 	}
 	parent, present := el.Attr("data-parent-id")
-	join := el.ChildrenFiltered(".reply-tree-join")
+	// Allow wrappers, but ignore markers in reply bodies or nested replies.
+	join := el.Find(".reply-tree-join").FilterFunction(func(_ int, marker *goquery.Selection) bool {
+		return marker.Closest(".reply_content, " + replyCell).IsSelection(el)
+	})
 	if join.Length() != 0 {
 		ref := join.AttrOr("data-for", "")
 		if join.Length() != 1 || present && parent != ref {

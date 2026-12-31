@@ -19,13 +19,13 @@ func TestFetchWithoutReplies(t *testing.T) {
 	c := signedInClient(t)
 	body := strings.Replace(topicHeader, "3 条回复", "暂无回复", 1) + "</div></div></div>"
 	c.upstream.HTTP.Transport = transport(func(r *http.Request) (*http.Response, error) {
-		if r.Method != http.MethodGet || r.Header.Get("Cookie") != "A2=ok" {
-			t.Fatal("expected an authenticated page request")
+		if r.Method != http.MethodGet || r.Header.Get("Cookie") != "A2=ok" || r.Referer() != "" {
+			t.Fatal("expected an authenticated first-page request without a referrer")
 		}
 		switch r.URL.String() {
-		case edge + "/t/7":
+		case edge + "/t/7?p=1":
 			return webResponse(body), nil
-		case edge + "/t/8":
+		case edge + "/t/8?p=1":
 			return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
 		default:
 			t.Fatalf("unexpected request: %s", r.URL)

@@ -83,11 +83,7 @@ func (c *Client) List(ctx context.Context, page int) (v2ex.TopicList, error) {
 }
 
 func pagePath(path string, number int) string {
-	// V2EX redirects the bare node URL to ?p=1. Topic URLs can omit it.
-	if path == listPath || number > 1 {
-		return path + "?p=" + strconv.Itoa(number)
-	}
-	return path
+	return path + "?p=" + strconv.Itoa(number)
 }
 
 // Only a rejected session warrants a second attempt. Both attempts and

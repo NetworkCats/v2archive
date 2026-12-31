@@ -138,7 +138,7 @@ func TestWebSession(t *testing.T) {
 			case "GET /signout?once=123":
 				logouts++
 				return webResponse("logout", "A2=; Path=/; Max-Age=0"), nil
-			case "GET /t/7":
+			case "GET /t/7?p=1":
 				pages++
 				if _, err := r.Cookie("A2"); err != nil {
 					t.Fatal("missing login")
@@ -218,7 +218,7 @@ func TestWebFailure(t *testing.T) {
 				switch r.URL.RequestURI() {
 				case "/signin":
 					return &http.Response{StatusCode: http.StatusForbidden, Body: http.NoBody}, nil
-				case "/t/7":
+				case "/t/7?p=1":
 					return webResponse(tc.body), nil
 				default:
 					t.Fatalf("unexpected request: %s", r.URL)

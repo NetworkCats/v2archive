@@ -51,7 +51,7 @@ func TestSinglePageIntegrity(t *testing.T) {
 	calls := 0
 	c.upstream.HTTP.Transport = transport(func(r *http.Request) (*http.Response, error) {
 		calls++
-		if r.URL.RequestURI() != "/t/7?p=2" || r.Referer() != edge+"/t/7" {
+		if r.URL.RequestURI() != "/t/7?p=2" || r.Referer() != edge+"/t/7?p=1" {
 			t.Fatal("unexpected page or referrer", r.URL, r.Referer())
 		}
 		return webResponse(body), nil

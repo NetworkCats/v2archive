@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/PuerkitoBio/goquery"
+	"go.uber.org/zap"
 
 	"v2archive/internal/v2ex"
 )
@@ -51,8 +52,17 @@ func parseList(doc *goquery.Document, page int) (v2ex.TopicList, error) {
 		seen[topic.ID] = true
 		list.Topics = append(list.Topics, topic)
 	}
-	if list.Last() != min(page*v2ex.TopicsPerPage, list.Total) {
-		return list, incomplete("list.rows")
+	// V2EX can omit topics on an interior page without changing its pagination.
+	expected := min(v2ex.TopicsPerPage, list.Total-list.First()+1)
+	if count := len(list.Topics); count != expected {
+		details := []zap.Field{
+			zap.Int("rows", count), zap.Int("expected_rows", expected),
+			zap.Int("total", list.Total), zap.Int("pages", pages),
+		}
+		if count == 0 || count > expected || page == pages {
+			return list, incomplete("list.rows", details...)
+		}
+		zap.L().Warn("V2EX list shorter than expected", append(details, zap.Int("page", page))...)
 	}
 	return list, nil
 }

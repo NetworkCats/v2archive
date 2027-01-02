@@ -6,8 +6,12 @@ package scraper
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
+
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 
 	"v2archive/internal/v2ex"
 )
@@ -35,6 +39,57 @@ const listHTML = `<link rel="canonical" href="https://www.v2ex.com/go/flamewar">
     <span title="2026-12-29 17:37:58 +08:00"></span></span>
   </div>
 </div></div></div>`
+
+func TestListRowCounts(t *testing.T) {
+	const start = `<div id="TopicsNode">`
+	header, _, _ := strings.Cut(listHTML, start)
+	header = strings.NewReplacer("1,002", "16,034", `value="51"`, `value="25"`, `max="51"`, `max="802"`).Replace(header)
+	const row = `<div class="cell">
+		<span class="item_title"><a href="/t/ID">topic</a></span>
+		<span class="topic_info"><strong><a href="/member/op">op</a></strong>
+		<span title="2026-12-29 17:37:58 +08:00"></span></span>
+	</div>`
+	for _, count := range []int{0, 1, 19, 20, 21} {
+		t.Run(strconv.Itoa(count), func(t *testing.T) {
+			core, logs := observer.New(zap.WarnLevel)
+			t.Cleanup(zap.ReplaceGlobals(zap.New(core)))
+			var body strings.Builder
+			body.WriteString(header + start)
+			for i := range count {
+				body.WriteString(strings.Replace(row, "ID", strconv.Itoa(481+i), 1))
+			}
+			body.WriteString("</div></div></div>")
+			c := signedInClient(t)
+			c.upstream.HTTP.Transport = transport(func(*http.Request) (*http.Response, error) {
+				return webResponse(body.String()), nil
+			})
+			list, err := c.List(t.Context(), 25)
+			if count == 0 || count > 20 {
+				parse, ok := errors.AsType[*v2ex.ParseError](err)
+				if !ok || parse.Field != "list.rows" {
+					t.Fatalf("expected list.rows, got %v", err)
+				}
+				return
+			}
+			if err != nil || list.Page != 25 || list.Pages != 802 || list.Total != 16034 || len(list.Topics) != count {
+				t.Fatalf("unexpected page: %+v, %v", list, err)
+			}
+			if count == 20 {
+				if logs.Len() != 0 {
+					t.Fatal(logs.All())
+				}
+				return
+			}
+			if logs.Len() != 1 {
+				t.Fatalf("expected one warning, got %d", logs.Len())
+			}
+			fields := logs.All()[0].ContextMap()
+			if fields["page"] != int64(25) || fields["rows"] != int64(count) || fields["expected_rows"] != int64(20) {
+				t.Fatal(fields)
+			}
+		})
+	}
+}
 
 func TestListPageURLs(t *testing.T) {
 	for _, tt := range []struct {
